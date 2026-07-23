@@ -1,0 +1,125 @@
+{
+  "_readme": "Dados fictícios para desenvolvimento e demonstração offline do dashboard. NÃO refletem cotações reais — não usar para decisões de investimento. Troque para o provider 'brapi' para dados ao vivo.",
+  "assets": [
+    {
+      "ticker": "PETR4",
+      "name": "Petrobras PN",
+      "asset_class": "stock",
+      "market": "B3",
+      "currency": "BRL",
+      "price": 38.50,
+      "sector": "Energia",
+      "fundamentals": {"eps": 9.20, "book_value_per_share": 27.40, "dividends_12m": 4.35}
+    },
+    {
+      "ticker": "VALE3",
+      "name": "Vale ON",
+      "asset_class": "stock",
+      "market": "B3",
+      "currency": "BRL",
+      "price": 61.80,
+      "sector": "Mineração",
+      "fundamentals": {"eps": 6.10, "book_value_per_share": 35.90, "dividends_12m": 3.20}
+    },
+    {
+      "ticker": "ITUB4",
+      "name": "Itaú Unibanco PN",
+      "asset_class": "stock",
+      "market": "B3",
+      "currency": "BRL",
+      "price": 33.10,
+      "sector": "Financeiro",
+      "fundamentals": {"eps": 3.85, "book_value_per_share": 20.10, "dividends_12m": 1.95}
+    },
+    {
+      "ticker": "WEGE3",
+      "name": "WEG ON",
+      "asset_class": "stock",
+      "market": "B3",
+      "currency": "BRL",
+      "price": 48.90,
+      "sector": "Bens Industriais",
+      "fundamentals": {"eps": 1.55, "book_value_per_share": 6.30, "dividends_12m": 0.55}
+    },
+    {
+      "ticker": "TAEE11",
+      "name": "Taesa UNT",
+      "asset_class": "stock",
+      "market": "B3",
+      "currency": "BRL",
+      "price": 35.20,
+      "sector": "Energia",
+      "fundamentals": {"eps": 3.10, "book_value_per_share": 14.80, "dividends_12m": 3.05}
+    },
+    {
+      "ticker": "CPLE6",
+      "name": "Copel PNB",
+      "asset_class": "stock",
+      "market": "B3",
+      "currency": "BRL",
+      "price": 9.85,
+      "sector": "Energia",
+      "fundamentals": {"eps": 1.05, "book_value_per_share": 9.40, "dividends_12m": 0.62}
+    },
+    {
+      "ticker": "MXRF11",
+      "name": "Maxi Renda FII",
+      "asset_class": "fii",
+      "market": "B3",
+      "currency": "BRL",
+      "price": 10.15,
+      "sector": "Papel",
+      "fundamentals": {"book_value_per_share": 9.98, "dividends_12m": 1.02}
+    },
+    {
+      "ticker": "HGLG11",
+      "name": "CSHG Logística FII",
+      "asset_class": "fii",
+      "market": "B3",
+      "currency": "BRL",
+      "price": 162.50,
+      "sector": "Logística",
+      "fundamentals": {"book_value_per_share": 171.30, "dividends_12m": 11.40}
+    },
+    {
+      "ticker": "KNRI11",
+      "name": "Kinea Renda Imobiliária FII",
+      "asset_class": "fii",
+      "market": "B3",
+      "currency": "BRL",
+      "price": 148.90,
+      "sector": "Híbrido",
+      "fundamentals": {"book_value_per_share": 160.20, "dividends_12m": 9.80}
+    },
+    {
+      "ticker": "XPML11",
+      "name": "XP Malls FII",
+      "asset_class": "fii",
+      "market": "B3",
+      "currency": "BRL",
+      "price": 111.30,
+      "sector": "Shoppings",
+      "fundamentals": {"book_value_per_share": 108.50, "dividends_12m": 8.10}
+    },
+    {
+      "ticker": "BTLG11",
+      "name": "BTG Pactual Logística FII",
+      "asset_class": "fii",
+      "market": "B3",
+      "currency": "BRL",
+      "price": 99.40,
+      "sector": "Logística",
+      "fundamentals": {"book_value_per_share": 104.70, "dividends_12m": 7.30}
+    },
+    {
+      "ticker": "VISC11",
+      "name": "Vinci Shopping Centers FII",
+      "asset_class": "fii",
+      "market": "B3",
+      "currency": "BRL",
+      "price": 113.80,
+      "sector": "Shoppings",
+      "fundamentals": {"book_value_per_share": 118.90, "dividends_12m": 8.60}
+    }
+  ]
+}

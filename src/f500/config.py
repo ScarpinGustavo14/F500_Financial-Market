@@ -1,0 +1,20 @@
+import os
+from dataclasses import dataclass
+
+from dotenv import load_dotenv
+
+load_dotenv()
+
+
+@dataclass(frozen=True)
+class Settings:
+    brapi_token: str | None = os.getenv("BRAPI_TOKEN") or None
+    data_source: str = os.getenv("F500_DATA_SOURCE", "sample")
+
+    # Retorno-alvo usado para o método de valuation por dividendos (Bazin/DY).
+    # Pode ser sobrescrito por asset_class na chamada dos módulos de valuation.
+    target_yield_stocks: float = 0.06
+    target_yield_fiis: float = 0.08
+
+
+settings = Settings()
