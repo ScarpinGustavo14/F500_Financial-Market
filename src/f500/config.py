@@ -9,6 +9,7 @@ load_dotenv()
 @dataclass(frozen=True)
 class Settings:
     brapi_token: str | None = os.getenv("BRAPI_TOKEN") or None
+    bolsai_api_key: str | None = os.getenv("BOLSAI_API_KEY") or None
     data_source: str = os.getenv("F500_DATA_SOURCE", "sample")
 
     # Retorno-alvo usado para o método de valuation por dividendos (Bazin/DY).

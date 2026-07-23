@@ -18,6 +18,11 @@ informação.
    - `brapi`: API pública [brapi.dev](https://brapi.dev) (mercado B3). Aceita um
      token opcional via `BRAPI_TOKEN` (necessário para módulos de fundamentos
      mais completos e limites maiores de requisição).
+   - `bolsai`: híbrido — cotação/classificação vêm da brapi.dev (sem módulos
+     pagos) e os fundamentos (P/L, P/VP, ROE, LPA, VPA, dividend yield TTM já
+     calculados) vêm da [bolsai](https://usebolsai.com) via header `X-API-Key`
+     (`BOLSAI_API_KEY`, chave grátis com login Google, 200 requisições/dia).
+     Cobre muito mais tickers que os módulos pagos da brapi.dev.
 2. **Valuation** (`src/f500/valuation`) estima o valor justo por método:
    - Ações: Número de Graham (`sqrt(22.5 × LPA × VPA)`) e método Bazin
      (`dividendos 12m ÷ yield-alvo`).
@@ -27,7 +32,12 @@ informação.
    `edge` composto e numa `confidence` (cobertura de dados), gerando um score
    final usado para ranquear os ativos.
 4. **Dashboard** (`src/f500/dashboard/app.py`) é uma interface Streamlit que
-   busca cotações, roda o scoring e mostra o ranking com filtros.
+   busca cotações, roda o scoring e mostra o ranking com filtros. A fonte
+   "Top 150+150 mais negociados" busca sempre os dados mais recentes (não há
+   busca histórica de volume) mas deixa escolher um "corte de referência"
+   (data/hora) salvo junto com o cache — e avisa quando esse corte cai dentro
+   do pregão regular (dias úteis, ~10h–18h horário de Brasília), já que o
+   volume do dia ainda estaria parcial.
 
 ## Rodando localmente
 
@@ -44,8 +54,9 @@ pip install pytest
 pytest
 \`\`\`
 
-Para usar a fonte de dados ao vivo (`brapi`), copie `.env.example` para `.env`
-e preencha `BRAPI_TOKEN` se tiver um (veja https://brapi.dev/dashboard).
+Para usar as fontes de dados ao vivo, copie `.env.example` para `.env` e
+preencha `BRAPI_TOKEN` (veja https://brapi.dev/dashboard) e/ou
+`BOLSAI_API_KEY` (login Google em https://usebolsai.com/dashboard).
 
 ## Limitações conhecidas
 
@@ -66,6 +77,12 @@ e preencha `BRAPI_TOKEN` se tiver um (veja https://brapi.dev/dashboard).
 - O parsing do `BrapiProvider` foi validado contra respostas reais da API
   (preço, LPA, VPA, setor e proventos, com filtro correto por
   `paymentDate` dos últimos 12 meses).
+- O plano gratuito da bolsai não inclui `/dividends/{ticker}` para ações
+  (retorna 403) — `BolsaiProvider` cobre bem P/L, P/VP, ROE, LPA e VPA (então
+  o Número de Graham funciona pra praticamente qualquer ação), mas o método
+  Bazin fica sem dado de dividendos para ações nessa fonte. Para FIIs o
+  dividend yield TTM vem incluído no mesmo payload de `/fiis/{ticker}`, então
+  o método Bazin/DY funciona normalmente.
 - As fórmulas de valuation (Graham, Bazin, P/VP, DY) são heurísticas clássicas
   de value investing — não são recomendação de investimento, e não substituem
   análise fundamentalista completa.
