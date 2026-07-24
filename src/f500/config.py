@@ -17,5 +17,10 @@ class Settings:
     target_yield_stocks: float = 0.06
     target_yield_fiis: float = 0.08
 
+    # Taxa de desconto usada no DCF (proxy de WACC/custo de capital) -- maior
+    # que o target_yield_stocks porque desconta fluxo de caixa projetado, não
+    # só o dividendo já pago.
+    dcf_discount_rate: float = 0.12
+
 
 settings = Settings()

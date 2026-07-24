@@ -19,7 +19,24 @@ def dy_fair_value(dividends_12m: Optional[float], target_yield: float) -> Option
     return dividends_12m / target_yield
 
 
-def estimate(quote: AssetQuote, target_yield: float) -> list[ValuationEstimate]:
+def relative_pvp_fair_value(
+    book_value_per_share: Optional[float], sector_median_pvp: Optional[float]
+) -> Optional[float]:
+    """Avaliação por múltiplos de mercado (relativa): valor justo = VP/cota ×
+    P/VP mediano do setor, entre os FIIs do mesmo lote com esse dado
+    disponível (ver `valuation.compute_sector_benchmarks`) -- complementa o
+    método P/VP simples (que assume um "P/VP justo" fixo de 1.0) com o
+    múltiplo que os pares do setor de fato vêm negociando."""
+    if not book_value_per_share or book_value_per_share <= 0:
+        return None
+    if not sector_median_pvp or sector_median_pvp <= 0:
+        return None
+    return book_value_per_share * sector_median_pvp
+
+
+def estimate(
+    quote: AssetQuote, target_yield: float, sector_pvp_median: Optional[float] = None
+) -> list[ValuationEstimate]:
     f = quote.fundamentals
     estimates = []
 
@@ -30,5 +47,9 @@ def estimate(quote: AssetQuote, target_yield: float) -> list[ValuationEstimate]:
     dy = dy_fair_value(f.get("dividends_12m"), target_yield)
     if dy is not None:
         estimates.append(ValuationEstimate("dividend_yield", dy))
+
+    relative = relative_pvp_fair_value(f.get("book_value_per_share"), sector_pvp_median)
+    if relative is not None:
+        estimates.append(ValuationEstimate("relative_pvp", relative))
 
     return estimates

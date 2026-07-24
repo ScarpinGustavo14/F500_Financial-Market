@@ -1,9 +1,8 @@
-from typing import Callable, Optional
+from typing import Callable, Optional, Protocol
 
 import requests
 
 from f500.models import AssetQuote
-from f500.providers.brapi import BrapiProvider
 
 LIST_URL = "https://brapi.dev/api/quote/list"
 
@@ -13,11 +12,20 @@ LIST_URL = "https://brapi.dev/api/quote/list"
 TRACKED_TYPES = {"stock", "fund"}
 
 
+class _QuoteProvider(Protocol):
+    def get_quotes(self, tickers: list[str]) -> list[AssetQuote]: ...
+
+
 def fetch_top_tickers(
-    token: Optional[str], limit_per_class: int = 150, timeout: float = 15.0
+    token: Optional[str],
+    stock_limit: int = 150,
+    fund_limit: int = 150,
+    timeout: float = 15.0,
 ) -> dict[str, list[str]]:
     """Busca a lista de ativos disponíveis na brapi.dev e devolve os tickers
-    mais negociados (por volume) de cada classe rastreada."""
+    mais negociados (por volume) de cada classe rastreada, com um limite
+    independente por classe (ações vs FIIs/fundos)."""
+    limits = {"stock": stock_limit, "fund": fund_limit}
     params = {}
     if token:
         params["token"] = token
@@ -41,25 +49,32 @@ def fetch_top_tickers(
     top_tickers: dict[str, list[str]] = {}
     for item_type, entries in by_class.items():
         entries.sort(key=lambda pair: pair[1], reverse=True)
-        top_tickers[item_type] = [ticker for ticker, _volume in entries[:limit_per_class]]
+        top_tickers[item_type] = [ticker for ticker, _volume in entries[: limits[item_type]]]
     return top_tickers
 
 
 def fetch_universe_quotes(
-    provider: BrapiProvider,
-    limit_per_class: int = 150,
+    provider: _QuoteProvider,
+    stock_limit: int = 150,
+    fund_limit: int = 150,
     chunk_size: int = 1,
+    brapi_token: Optional[str] = None,
     on_progress: Optional[Callable[[int, int], None]] = None,
 ) -> tuple[list[AssetQuote], list[str]]:
-    """Monta a lista dos ativos mais negociados e busca os fundamentos de
-    cada um. O plano gratuito da brapi.dev permite só 1 ticker por
-    requisição, então isso é sequencial e pode levar alguns minutos para
-    ~300 ativos.
+    """Monta a lista dos ativos mais negociados (via brapi.dev, únioca fonte
+    com ranking por volume) e busca os fundamentos de cada um através de
+    `provider` (BrapiProvider ou BolsaiProvider — qualquer um com
+    `get_quotes(tickers)`). O plano gratuito da brapi.dev permite só 1
+    ticker por requisição na listagem de cotação, então isso é sequencial e
+    pode levar alguns minutos para lotes grandes.
 
     Um ticker que falhar (ex: delistado, erro pontual da API) não derruba o
     resto — ele só entra na lista `failed` retornada.
     """
-    top_tickers = fetch_top_tickers(provider.token, limit_per_class)
+    token = brapi_token if brapi_token is not None else getattr(provider, "brapi_token", None) or getattr(
+        provider, "token", None
+    )
+    top_tickers = fetch_top_tickers(token, stock_limit, fund_limit)
     all_tickers = [t for tickers in top_tickers.values() for t in tickers]
 
     quotes: list[AssetQuote] = []

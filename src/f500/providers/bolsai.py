@@ -26,10 +26,17 @@ class BolsaiProvider:
         bolsai_api_key: Optional[str] = None,
         brapi_token: Optional[str] = None,
         timeout: float = 10.0,
+        fetch_stock_dividends: bool = True,
     ):
         self.bolsai_api_key = bolsai_api_key or os.getenv("BOLSAI_API_KEY") or None
         self.brapi_token = brapi_token or os.getenv("BRAPI_TOKEN") or None
         self.timeout = timeout
+        # /dividends/{ticker} da bolsai é exclusivo do plano Pro pra ações
+        # (403 no free, testado em vários tickers) -- cada tentativa ainda
+        # consome 1 requisição da cota de 200/dia mesmo falhando. Buscas em
+        # lote grande (universo) devem desligar isso pra não desperdiçar
+        # cota; buscas manuais pequenas deixam ligado (vale tentar).
+        self.fetch_stock_dividends = fetch_stock_dividends
 
     def _brapi_quote(self, ticker: str) -> Optional[dict[str, Any]]:
         # modules=summaryProfile é liberado no plano free da brapi.dev (ao
@@ -67,13 +74,28 @@ class BolsaiProvider:
             for key in ("pl", "pvp", "roe"):
                 if data.get(key) is not None:
                     fundamentals[key] = float(data[key])
+            # Campos extras usados pelos métodos DCF e CAN SLIM (parcial):
+            # net_income + shares_outstanding dão o FCF por ação (proxy) do
+            # DCF; os demais alimentam o growth score.
+            for bolsai_key, fundamentals_key in (
+                ("net_income", "net_income"),
+                ("shares_outstanding", "shares_outstanding"),
+                ("cagr_earnings_5y", "earnings_growth_5y"),
+                ("cagr_revenue_5y", "revenue_growth_5y"),
+                ("roic", "roic"),
+                ("net_margin", "net_margin"),
+                ("debt_equity", "debt_equity"),
+            ):
+                if data.get(bolsai_key) is not None:
+                    fundamentals[fundamentals_key] = float(data[bolsai_key])
 
-        try:
-            dividends = self._bolsai_get(f"/dividends/{ticker}")
-        except requests.HTTPError:
-            dividends = None
-        if dividends and dividends.get("ttm_per_share") is not None:
-            fundamentals["dividends_12m"] = float(dividends["ttm_per_share"])
+        if self.fetch_stock_dividends:
+            try:
+                dividends = self._bolsai_get(f"/dividends/{ticker}")
+            except requests.HTTPError:
+                dividends = None
+            if dividends and dividends.get("ttm_per_share") is not None:
+                fundamentals["dividends_12m"] = float(dividends["ttm_per_share"])
 
         return fundamentals
 

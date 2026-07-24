@@ -82,6 +82,62 @@ def test_get_quotes_skips_ticker_with_no_brapi_price(monkeypatch):
     assert provider.get_quotes(["DOESNOTEXIST"]) == []
 
 
+def test_get_quotes_extracts_extra_fundamentals_for_dcf_and_canslim(monkeypatch):
+    def fake_get(url, params=None, headers=None, timeout=None):
+        if url.startswith("https://brapi.dev"):
+            return _FakeResponse(200, _brapi_quote_payload("PETR4", 42.58, "Energia"))
+        if url.endswith("/fundamentals/PETR4"):
+            return _FakeResponse(
+                200,
+                {
+                    "lpa": 8.35,
+                    "vpa": 34.54,
+                    "net_income": 107583000.0,
+                    "shares_outstanding": 12888732761,
+                    "cagr_earnings_5y": 77.68,
+                    "cagr_revenue_5y": 12.83,
+                    "roic": 16.7,
+                    "net_margin": 21.69,
+                    "debt_equity": 0.83,
+                },
+            )
+        if url.endswith("/dividends/PETR4"):
+            return _FakeResponse(403)
+        raise AssertionError(f"unexpected URL {url}")
+
+    monkeypatch.setattr("f500.providers.bolsai.requests.get", fake_get)
+
+    provider = BolsaiProvider(bolsai_api_key="tok", brapi_token="tok")
+    quote = provider.get_quotes(["PETR4"])[0]
+
+    assert quote.fundamentals["net_income"] == pytest.approx(107583000.0)
+    assert quote.fundamentals["shares_outstanding"] == pytest.approx(12888732761)
+    assert quote.fundamentals["earnings_growth_5y"] == pytest.approx(77.68)
+    assert quote.fundamentals["revenue_growth_5y"] == pytest.approx(12.83)
+    assert quote.fundamentals["roic"] == pytest.approx(16.7)
+    assert quote.fundamentals["net_margin"] == pytest.approx(21.69)
+    assert quote.fundamentals["debt_equity"] == pytest.approx(0.83)
+
+
+def test_fetch_stock_dividends_false_skips_dividends_call(monkeypatch):
+    def fake_get(url, params=None, headers=None, timeout=None):
+        if url.startswith("https://brapi.dev"):
+            return _FakeResponse(200, _brapi_quote_payload("PETR4", 42.58, "Energia"))
+        if url.endswith("/fundamentals/PETR4"):
+            return _FakeResponse(200, {"lpa": 8.35, "vpa": 34.54})
+        if url.endswith("/dividends/PETR4"):
+            raise AssertionError("não deveria chamar /dividends quando fetch_stock_dividends=False")
+        raise AssertionError(f"unexpected URL {url}")
+
+    monkeypatch.setattr("f500.providers.bolsai.requests.get", fake_get)
+
+    provider = BolsaiProvider(bolsai_api_key="tok", brapi_token="tok", fetch_stock_dividends=False)
+    quote = provider.get_quotes(["PETR4"])[0]
+
+    assert "dividends_12m" not in quote.fundamentals
+    assert quote.fundamentals["eps"] == pytest.approx(8.35)
+
+
 def test_get_quotes_one_bad_ticker_does_not_drop_the_rest(monkeypatch):
     def fake_get(url, params=None, headers=None, timeout=None):
         if "BADTICKER" in url:
